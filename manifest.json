@@ -1,0 +1,9 @@
+{
+    "id": "obsidian-chat-journal",
+    "name": "Chat Journal",
+    "version": "1.0.0",
+    "minAppVersion": "0.15.0",
+    "description": "Like a chat app inside your Obsidian sidebar.",
+    "author": "Kohane",
+    "isDesktopOnly": false
+}

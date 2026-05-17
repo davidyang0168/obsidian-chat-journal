@@ -1,0 +1,436 @@
+/* ==========================================
+   1. 基础布局与容器
+   ========================================== */
+.chat-note-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--background-primary);
+    position: relative;         /* 确保背景层相对于主容器定位 */
+    overflow: hidden;           /* 裁剪掉因滤镜模糊导致的边缘溢出 */
+    width: 100%;                /* 确保容器宽度不溢出 */
+}
+
+/* 动态背景渲染核心层 */
+.chat-custom-bg-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%; 
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;       /* 禁止点击事件阻挡后面聊天内容的滑动 */
+    z-index: 0;                 /* 至于最底层 */
+}
+
+.chat-note-messages {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;         /* 严格禁止消息流容器出现横向滚动条 */
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;                  /* PC 端舒适的大间距 */
+    position: relative;
+    z-index: 1;                 /* 聊天流浮在背景之上 */
+    width: 100%;
+}
+
+.chat-item, .chat-note-input-wrapper {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.chat-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    position: relative;
+    width: 100%;
+}
+
+/* 头像圆化 */
+.chat-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--background-secondary-alt);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+.chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 核心优化：包裹盒自适应 */
+.chat-content-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;    
+    max-width: calc(100% - 48px); /* 动态减去头像和 gap 的宽度，防止撑开 */
+    flex-grow: 1;
+    min-width: 0;                 /* 允许 flex 子项缩小到比内容更小，防止溢出 */
+}
+
+/* 修改点：调整为靠左紧凑对齐，不再两端对齐 */
+.chat-meta-row {
+    display: flex;
+    justify-content: flex-start;  /* 从两端对齐改为左对齐 */
+    align-items: center;
+    margin-bottom: 6px;
+    height: 22px;
+    width: 100%;                
+    gap: 10px;                    /* 时间与菜单之间的间距 */          
+}
+
+/* 修改点：移除了 flex-grow: 1，防止时间把菜单推向最右侧 */
+.chat-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0.75;              
+    padding-left: 2px;
+    white-space: nowrap;
+    flex-shrink: 0;               /* 保证时间永远不被挤压断行 */
+}
+
+/* ==========================================
+   2. 动作菜单样式
+   ========================================== */
+.chat-action-menu {
+    display: flex;
+    gap: 6px;
+    opacity: 0;                 
+    transition: opacity 0.15s ease-in-out;
+    align-items: center;
+}
+
+/* PC 端鼠标悬浮时显示菜单 */
+.chat-item:hover .chat-action-menu {
+    opacity: 1;                 
+}
+
+.chat-action-btn {
+    padding: 2px 6px;
+    font-size: 11px;
+    background: var(--background-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 1;
+    height: 22px;
+    white-space: nowrap;
+}
+.chat-action-btn:hover {
+    color: var(--text-normal);
+    border-color: var(--interactive-accent);
+    background-color: var(--background-secondary-alt);
+}
+.chat-action-btn.btn-del:hover {
+    color: var(--text-error);
+    border-color: var(--text-error);
+}
+.chat-action-btn.btn-status {
+    background-color: var(--background-secondary-alt);
+    font-weight: 500;
+}
+
+/* ==========================================
+   3. 聊天气泡核心与状态区分
+   ========================================== */
+.chat-bubble {
+    width: auto;                /* 放弃使用 fit-content，改用 auto 自适应宽度 */
+    max-width: 100%;            /* 绝不超出父级 */
+    background-color: var(--background-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-normal);
+    padding: 10px 14px;
+    border-radius: 14px;
+    border-top-left-radius: 2px; 
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.chat-bubble-badge {
+    align-self: flex-start;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    white-space: nowrap; 
+}
+.badge-doing {
+    background-color: rgba(var(--interactive-accent-rgb), 0.15);
+    color: var(--interactive-accent);
+}
+.badge-done {
+    background-color: rgba(var(--text-success-rgb), 0.1);
+    color: var(--text-muted);
+}
+
+/* Markdown 排版正文（彻底解决移动端不换行） */
+.chat-markdown-body {
+    width: 100%;
+    word-break: break-word;       /* 遇到长英文或无空格字符强制换行 */
+    overflow-wrap: break-word;    /* 现代换行标准 */
+    white-space: normal !important;/* 覆盖 Obsidian 内置可能存在的 nowrap */
+}
+.chat-markdown-body > *:first-child { margin-top: 0 !important; }
+.chat-markdown-body > *:last-child { margin-bottom: 0 !important; }
+
+/* 穿透控制 MarkdownRenderer 生成的所有后代文本标签 */
+.chat-markdown-body p, 
+.chat-markdown-body span, 
+.chat-markdown-body div,
+.chat-markdown-body li { 
+    margin: 0; 
+    line-height: 1.6; 
+    word-break: break-word !important; 
+    overflow-wrap: break-word !important;
+    white-space: pre-wrap !important; /* 保留输入框的换行，但长文本自动折行 */
+}
+.chat-markdown-body img { max-width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
+
+/* 进行中 */
+.chat-status-doing .chat-bubble {
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--interactive-accent); 
+    background-color: rgba(var(--interactive-accent-rgb), 0.02);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.chat-status-doing .btn-status {
+    color: var(--interactive-accent);
+    border-color: rgba(var(--interactive-accent-rgb), 0.4);
+}
+
+/* 已完成 */
+.chat-status-done .chat-bubble {
+    opacity: 0.4; 
+    background-color: transparent;
+    border-style: dashed;
+}
+.chat-status-done .chat-time {
+    opacity: 0.4; 
+}
+
+/* ==========================================
+   4. 输入框区域 (PC端与通用基础：彻底去黑边)
+   ========================================== */
+.chat-note-input-container {
+    padding: 16px;
+    position: relative;
+    z-index: 10;                 
+    box-sizing: border-box;
+    
+    /* 彻底抹除外围底座的灰色线、黑色背景以及系统投影 */
+    border: none !important;
+    border-top: none !important; 
+    background: transparent !important; 
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.chat-note-input-wrapper { 
+    display: flex; 
+    width: 100%; 
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.chat-note-input {
+    width: 100%; 
+    height: 50px;       
+    min-height: 50px; 
+    max-height: 140px; 
+    resize: none;
+    
+    /* 只保留一个柔和的半透明深灰色，完美透出动漫背景 */
+    background-color: rgba(40, 40, 40, 0.7) !important; 
+    color: var(--text-normal) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important; 
+    box-shadow: none !important;
+    outline: none !important;
+    
+    border-radius: 12px; 
+    padding: 13px 16px; 
+    font-family: inherit; 
+    font-size: 14px; 
+    line-height: 1.5;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+.chat-note-input::-webkit-scrollbar { display: none !important; }
+
+/* 当输入框聚焦打字时 */
+.chat-note-input:focus { 
+    border-color: var(--interactive-accent) !important; 
+    background-color: rgba(30, 30, 30, 0.85) !important; 
+    outline: none !important; 
+    box-shadow: 0 0 0 2px var(--background-modifier-accent-blur) !important;
+}
+
+.chat-empty { text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 40px; font-style: italic; position: relative; z-index: 1; }
+
+
+/* ==========================================
+   5. 📱 移动端专门深度适配 (屏幕宽度 <= 600px)
+   ========================================== */
+@media (max-width: 600px) {
+    /* 恢复容器正常高度，完全依靠内边距让出空间 */
+    .chat-note-container {
+        position: relative !important;
+        height: 100% !important;
+        width: 100% !important;
+        display: flex;
+        flex-direction: column;
+        background: transparent !important;
+        overflow-x: hidden !important;
+    }
+
+    /* 聊天消息流 */
+    .chat-note-messages { 
+        padding: 16px 10px 140px 10px !important; 
+        gap: 20px;              
+        overflow-x: hidden !important;
+    }
+    
+    .chat-content-box { 
+        max-width: calc(100% - 48px) !important; 
+        min-width: 0 !important;       
+    }
+
+    .chat-bubble {
+        max-width: 100% !important;
+        width: auto !important;
+    }
+    
+    /* 移动端菜单始终保持可见，且不压缩 */
+    .chat-action-menu { 
+        opacity: 0.85 !important; 
+    }
+    .chat-action-btn { padding: 2px 5px; font-size: 10px; height: 20px; }
+    
+    .chat-note-input {
+        height: 44px;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    /* 移动端输入框底座 */
+    .chat-note-input-container { 
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 50px !important; 
+        
+        width: 100% !important;
+        padding: 10px 12px 50px 12px !important; 
+        
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important; 
+        background-color: transparent !important; 
+        z-index: 9999 !important; 
+
+        margin-bottom: 0px !important; 
+    }
+}
+
+/* ==========================================
+   6. ✨ 新增：分页线与时间流日期线样式适配
+   ========================================== */
+.chat-date-divider {
+    text-align: center !important;
+    margin: 30px auto !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: 800px !important;
+    display: block !important; /* 确保它是一个完整的块级占位 */
+    user-select: none !important;
+    height: 22px !important;    /* 固定高度，方便线条居中 */
+    line-height: 22px !important;
+}
+
+/* 强力注入：横穿整行的渐变背景线 */
+.chat-date-divider::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    height: 1px !important;
+    /* 从两侧向中间淡入淡出的精致微光线，可完美适配暗色/动漫背景 */
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.04) 15%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.04) 85%, transparent) !important;
+    z-index: 1 !important;
+    pointer-events: none !important;
+}
+
+/* 彻底清除可能存在的 after 干扰 */
+.chat-date-divider::after {
+    display: none !important;
+}
+
+/* 让“今天”等文字盖在线条上方 */
+.chat-date-divider span {
+    position: relative !important;
+    z-index: 2 !important; /* 必须高于 before 的 z-index: 1 */
+    display: inline-block !important;
+    
+    /* 核心：用你输入框同款的半透明深色背景，把字下面的线遮挡住 */
+    background-color: rgb(40, 40, 40) !important; 
+    
+    padding: 2px 14px !important;
+    font-size: 11px !important;
+    color: var(--text-muted) !important;
+    border-radius: 20px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.5px !important;
+    white-space: nowrap !important;
+}
+
+/* 如果你的插件生成的日期标签靠右，这里强行把它拉回正中间（如果喜欢靠右，可以删掉下面这段） */
+.chat-date-divider {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* ==========================================
+   分页加载的分界标志（保持原样）
+   ========================================== */
+.chat-page-divider {
+    text-align: center !important;
+    margin: 20px auto !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: 800px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    user-select: none !important;
+}
+.chat-page-divider span {
+    font-size: 10px !important;
+    color: var(--interactive-accent) !important;
+    opacity: 0.8 !important;
+    background: transparent !important;
+    padding: 2px 8px !important;
+    border: 1px dashed rgba(var(--interactive-accent-rgb), 0.4) !important;
+    border-radius: 4px !important;
+}
